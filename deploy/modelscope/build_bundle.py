@@ -75,7 +75,8 @@ PUBLIC_JSON = (
 EXHIBIT_FILES = (
     "output/public-cases/20261023/sources/0909.4061v2.pdf",
     "output/public-cases/20261023/sources/1504.05477v4.pdf",
-    "webapp/competition_data/results.csv", "webapp/competition_data/codex-case-review.md",
+    "webapp/competition_data/results.csv",
+    "output/expert-review-evaluation/20261120/CODEX-CASE-REVIEW.md",
 )
 CLOUD_FILES = (
     "deploy/modelscope/cloud_app.py",

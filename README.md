@@ -42,7 +42,7 @@
 
 - **来源检查**　回放两项任务的 9 份千问历史输出。严格校验有 5 份进入待审，规范化可唯一识别的来源编号后有 8 份进入待审。[逐次回放](webapp/competition_data/gate-replay.json)
 - **判断检查**　最初通过的 5 份草案在后续专项审阅中均发现待修订的问题。其中一份把 90 组实验写成了 45 组，遗漏了目标秩这一维度。[双维评估](docs/RESEARCH-CASE-EVALUATION.md)
-- **反例检查**　在参考 Musco 与 Musco 论文构造的 PCA 反例中，两个方向的谱残差平方均为 18，捕获能量却分别为 18 和 2。项目据此把逐分量方差纳入验收指标。[案例与计算](webapp/competition_data/codex-case-review.md)
+- **反例检查**　在参考 Musco 与 Musco 论文构造的 PCA 反例中，两个方向的谱残差平方均为 18，捕获能量却分别为 18 和 2。项目据此把逐分量方差纳入验收指标。[案例与计算](output/expert-review-evaluation/20261120/CODEX-CASE-REVIEW.md)
 
 结构检查通过率只衡量这批输出能否进入审阅。研究者还需判断原文是否支持论断、指标是否适用、比较是否公平。
 

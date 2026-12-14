@@ -25,7 +25,7 @@ Windows 上双击仓库根目录的「启动决赛演示」。它会打开本机
 | B · PCA | Musco 与 Musco 的固定版本 PDF 第 3 页 §2.2、式 (3)，第 4 页图 1 图注 | 模型要求降序正奇异值比小于 0.3。Codex 退回该条件。中心化矩阵的解析反例表明，最优谱残差可以与仅 1/9 的方向捕获能量同时出现，因此验收增加逐分量方差。 |
 | C · 投影与截断误差 | Halko 等固定版本 PDF 第 54–55 页 Theorem 9.3、式 (9.12) 与 (9.13) | 120 × 80 矩阵、目标秩 8、过采样 8、幂次数 0 或 1。三类矩阵各取三个采样种子，18 次均满足谱范数上界，实测左侧与上界之比最大为 0.77979。Lean 核验给定前提下的整数上界合成。矩阵谱范数、投影收缩和最佳截断仍有单独的形式化义务。 |
 
-A、B 的千问原答及 Codex 意见均为存档重放。C 的数值实验、固定引理和 Codex 文件审阅在本轮实际完成。原项目中已有的个人决定保留原归属。[A 实验 CSV](../webapp/competition_data/results.csv) · [A 运行环境与清单](../webapp/competition_data/run.json) · [A、B 的原审阅](../webapp/competition_data/codex-case-review.md) · [C 的审阅包、意见及实测数据](competition-case-c-20261201.json)
+A、B 的千问原答及 Codex 意见均为存档重放。C 的数值实验、固定引理和 Codex 文件审阅在本轮实际完成。原项目中已有的个人决定保留原归属。[A 实验 CSV](../webapp/competition_data/results.csv) · [A 运行环境与清单](../webapp/competition_data/run.json) · [A、B 的原审阅](../output/expert-review-evaluation/20261120/CODEX-CASE-REVIEW.md) · [C 的审阅包、意见及实测数据](competition-case-c-20261201.json)
 
 ## Lean 与审阅的运行边界
 

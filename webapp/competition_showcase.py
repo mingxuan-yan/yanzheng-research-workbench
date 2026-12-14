@@ -10,6 +10,7 @@ from statistics import median
 import benchmark_sources as sources
 
 DATA = Path(__file__).with_name("competition_data")
+REVIEW_FILE = Path(__file__).resolve().parents[1] / "output/expert-review-evaluation/20261120/CODEX-CASE-REVIEW.md"
 CASES = {
     "a": {"task": "task_a_rsvd", "paper": "Halko、Martinsson 与 Tropp",
           "request_id": "0238cd80-ea3a-922f-9dad-3fc42bfbdff4",
@@ -32,9 +33,9 @@ LEAN_FILES = {"controls": ("lean-controls.json", "7fc7eb74dc1aa464496b4793789862
               "fresh-cache": ("lean-fresh-cache.json", "b77af00d1f972994ae7c35c32f5e3e8827fc9a5c9202464b8f2ae7ce1e531fe1")}
 
 
-def _read(name):
+def _read(path: Path):
     try:
-        return (DATA / name).read_bytes()
+        return path.read_bytes()
     except OSError as exc:
         raise sources.SourceUnavailable("展示所需的公开记录暂时不可用，请检查本地运行包。") from exc
 
@@ -42,20 +43,20 @@ def _read(name):
 def artifact(case, kind):
     spec = CASES[case]
     if kind == "review":
-        raw = _read("codex-case-review.md")
+        raw = _read(REVIEW_FILE)
         if hashlib.sha256(raw).hexdigest() != REVIEW_SHA:
             raise sources.SourceUnavailable("Codex 审阅存档的指纹不一致。")
         return raw, "text/markdown", "codex-case-review-20261120.md"
     if kind == "paper":
         return sources.paper_bytes(spec["task"]), "application/pdf", sources.TASK_PAPERS[spec["task"]] + ".pdf"
     if kind == "response":
-        raw = _read(f"response-{case}.json")
+        raw = _read(DATA / f"response-{case}.json")
         if hashlib.sha256(raw).hexdigest() == spec["response_sha256"]:
             return raw, "application/json", f"qwen-{case}-response.json"
         raise sources.SourceUnavailable("模型返回文本的指纹失配，请检查记录。")
     if case == "a" and kind in ("results", "run"):
-        run = _read("run.json")
-        rows = _read("results.csv")
+        run = _read(DATA / "run.json")
+        rows = _read(DATA / "results.csv")
         if hashlib.sha256(rows).hexdigest() != json.loads(run)["results_sha256"]:
             raise sources.SourceUnavailable("实验明细与运行记录的指纹不一致。")
         return (rows, "text/csv", "paired-qr.csv") if kind == "results" else (run, "application/json", "paired-qr-run.json")
@@ -64,7 +65,7 @@ def artifact(case, kind):
 
 def paired_results():
     raw, _, _ = artifact("a", "results")
-    run = json.loads(_read("run.json"))
+    run = json.loads(_read(DATA / "run.json"))
     pairs = {}
     for row in csv.DictReader(io.StringIO(raw.decode("utf-8"))):
         key = row["family"], int(row["k"]), int(row["q"]), int(row["seed"])
@@ -123,7 +124,7 @@ def exhibit(case):
 
 def lean_artifact(kind):
     name, expected = LEAN_FILES[kind]
-    raw = _read(name)
+    raw = _read(DATA / name)
     if hashlib.sha256(raw).hexdigest() != expected:
         raise sources.SourceUnavailable("Lean 对照记录的指纹不一致。")
     return raw
@@ -140,7 +141,7 @@ def lean_summary():
 
 
 def gate_replay():
-    raw = _read("gate-replay.json")
+    raw = _read(DATA / "gate-replay.json")
     if hashlib.sha256(raw).hexdigest() != REPLAY_SHA:
         raise sources.SourceUnavailable("逐次结构校验的回放记录指纹不一致。")
     return raw

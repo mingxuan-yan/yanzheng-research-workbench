@@ -1,6 +1,6 @@
 # 固定短引理项目
 
-本项目锁定 `leanprover/lean4:v4.33.1`，只用 Lean 自带模块，不下载依赖，不读取或修改 `D:/Lean` 的既有项目及全局设置。现有 mathlib 的版本与轻量导入结果见 [环境检查记录](environment-discovery.json)；最小适配器不依赖 mathlib。
+本项目通过 [lean-toolchain](lean-toolchain) 固定 Lean 4.33.1，只用 Lean 自带模块，无需下载 mathlib。可运行的引理见[案例目录](cases.json)。
 
 `cases.json` 是经过审查的固定案例目录。调用者只能选择 `case_id`，不能提供 Lean 源码、命令、模块、路径或额外编译参数。`expected_status` 仅供测试对照，不能参与实际核验结论。新增案例必须审查其完整源码与依赖，再更新 Python 侧的源码锁。
 

@@ -42,7 +42,7 @@ print(f"{1 - errors[1] / errors[0]:.2%}")
 | 问题 | 数据和结论 | 可复查材料 |
 | --- | --- | --- |
 | 两种 QR 策略在本轮实验中是否有明显精度差异？ | 3 类谱 × 2 个目标秩 × 3 个幂次数 × 5 个采样种子，共 90 组配对。每种策略重复 3 次，共 540 次。双精度合成矩阵上的谱残差比最大绝对差约 2.44 × 10⁻¹⁵ | [180 行汇总](../webapp/competition_data/results.csv) · [运行参数和指纹](../webapp/competition_data/run.json) |
-| 仅看重构残差能否评价 PCA 方向？ | 自构造中心化矩阵的两个方向都有最优谱残差，捕获能量却相差 9 倍。验收因此增加逐分量方差 | [反例和审阅决定](../webapp/competition_data/codex-case-review.md) |
+| 仅看重构残差能否评价 PCA 方向？ | 自构造中心化矩阵的两个方向都有最优谱残差，捕获能量却相差 9 倍。验收因此增加逐分量方差 | [反例和审阅决定](../output/expert-review-evaluation/20261120/CODEX-CASE-REVIEW.md) |
 | 数值检验能覆盖哪些条件？ | 两阶段低秩近似的 18 个数值实例均满足所列上界。Lean 固定引理仅覆盖给定前提下的整数上界合成 | [任务 C 的实验和审阅](competition-case-c-20261201.json) |
 | 实验总数是否写对？ | 演示另设一道计数题，四个因子均为 3。Lean 驳回 45，通过 81。两条结果都保留在周报中 | [参数模板](../webapp/lean_sketch_service.py) · [周报示例](assets/weekly-example.md) |
 
