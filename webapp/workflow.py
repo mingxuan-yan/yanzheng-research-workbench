@@ -964,6 +964,7 @@ def accept_proposal(project, proposal_id):
                         summary="用户接受待确认修订；模型结果已应用，旧方向已归档。")
     engine.add_event(updated, "skill_workflow_proposal_accepted",
                      "用户接受待确认修订并应用；旧方向已归档，推荐仍不是用户选择。")
+    updated["history"][-1].update(proposal_id=proposal_id, revision_note=pending["payload"]["revision_note"])
     engine.assert_valid(updated["direction_map"])
     project.clear()
     project.update(updated)

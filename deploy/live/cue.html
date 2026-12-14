@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>研证 VERITHEO · 现场操作卡</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9edf0;color:#162b40;font:16px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:935px;padding:3.4em;margin:2em auto;background:#fff;box-shadow:0 14px 42px #31405613}
+header{border-bottom:2px solid #19304a;padding-bottom:1em}aside{font-size:.9em;color:#465a6e}
+b,strong{font-weight:650}small{display:block;font-size:.83em;letter-spacing:.1em;color:#725028;font-weight:600}
+h1,h2,p{margin:0}h1{font:600 2em/1.45 "STKaiti","KaiTi",serif;margin:.28em 0}h2{font-size:1.05em;margin-bottom:.24em}p{color:#34485d}
+section{display:grid;grid-template-columns:2.3em 1fr;gap:.65em;padding:.93em 0;border-bottom:1px solid #c3cbd2;break-inside:avoid}
+i{font:italic 1.55em/1.3 Georgia,serif;color:#846439}footer{display:flex;align-items:center;gap:1em;margin-top:1.2em;font-size:.89em}
+footer img{width:8.2em}a{color:#125f80}footer p{margin-top:.28em}kbd{font:600 1em monospace}
+@page{size:A4;margin:13mm}
+@media print{body{background:white;font-size:10.8pt}main{box-shadow:none;margin:0;max-width:100%;padding:0}section{padding:.67em 0}footer{break-inside:avoid}}
+@media(max-width:660px){body{font-size:15px}main{padding:1.25em;margin:0}section{grid-template-columns:1.9em 1fr;gap:.3em}footer{flex-wrap:wrap}h1{font-size:1.68em}}
+</style></head><body><main>
+<header>
+<small>研证 &nbsp; VERITHEO &nbsp; / &nbsp; 路演现场操作卡 &nbsp; · &nbsp; 12 月 14 日</small>
+<h1>多做一次幂迭代，误差能降多少？</h1>
+<aside>解压后，在 Windows x64 双击 <b>01</b> 并保留启动窗口。借用其他电脑，用 Chrome 或 Edge 打开 <b>00</b>。按 <kbd>F</kbd> 全屏，<kbd>1–6</kbd> 跳转，<kbd>0</kbd> 进入路演全览。换场点「重新演示 → 重新开始」。</aside>
+</header>
+<section><i>01</i><div><h2>选题　保留第一项 → 核对论文原句</h2>
+<p>“我只有一台普通电脑和一周时间。研证把问题拆成三个方向，今天我们挑第一个，看看精度提升要付出多少代价。”</p>
+<aside>这三个方向来自公开案例。按 0 可进入「自己写想法」「检索与导入」和「复现任务单」。</aside></div></section>
+<section><i>02</i><div><h2>原文　点 26 再切回 27 → 设置复现实验</h2>
+<p>“第 26 页讲舍入误差，第 27 页算法 4.4 给出每一步的 QR 正交化。论文给出方法，三类合成矩阵和对照指标由我们设定。”</p>
+<aside>可打开本地 PDF，或点「查看复现条件与原文指纹」。这里没有同条件论文目标值。</aside></div></section>
+<section><i>03</i><div><h2>实验　把 p 从 4 改为 8，保持 q = 1 → 确认条件并运行 → 耗时与基线</h2>
+<p>“看慢衰减这一行。多做一轮后，误差从约 0.676 降到 0.583，但要把矩阵从读两次变成读四次。相同预算下谁更好，还需要再做一组实验。”</p>
+<aside>本轮 18 次随机实验、9 次精确基线。按 0 可切换凸优化、LoRA、核近似，也可查 540 次历史实验。</aside></div></section>
+<section><i>04</i><div><h2>核验　用 Lean 4 核对 45 和 81 → 试试反例</h2>
+<p>“再看一份独立计划。3 个数据集、3 个秩、3 种参数组合，每种重复 3 次。写成 45 会被驳回，改成 81 才通过。Lean 在这里核对的是计数条件。”</p>
+<aside>00 或未安装 Lean 的电脑可点两条「回放 Lean」。按 0 → 红蓝审查 → PCA 反例，把角度从 0° 改到 90°。</aside></div></section>
+<section><i>05</i><div><h2>心跳　查看研究心跳 → 点一条建议复核的论文 → 离线题录</h2>
+<p>“12 月 13 日凌晨采集的简报里，4 次检索带回 10 条新题录，6 条建议复核。点开可以看与课题关联的原因，是否改变计划仍由研究者判断。”</p>
+<aside>按北京时间记录。PPT 展示 12 月 11 日的另一批材料。现场可点「检索记录」，打开出版页才需联网。</aside></div></section>
+<section><i>06</i><div><h2>归档　修订与导出 → 确认修订并预览周报 → 确认周报并归档</h2>
+<p>“我们把下一步改成按相同访问次数做对照。打开周报能看到这组数据怎么来的，还有什么没解决，下一位同学就能接着验证。”</p>
+<aside>可修改计划，核对依据，再「查看周报全文」或「下载周报」「导出 LaTeX 立项包」。点「完成演示」展示公网体验码。</aside></div></section>
+<footer><div><b>应急顺序</b>
+<p>会场断网仍可计算。遇故障点「操作提示 → 切换到排练回放」，或打开 <a href="02 离线回放.html">02 离线回放</a>。说明正在展示排练实测记录，先在第 3 步读取，再到第 6 步查看周报。关页前导出文件。</p>
+<p>备用材料有 <a href="资料/原论文.pdf#page=27">论文</a>、<a href="资料/排练周报.md">周报</a> 和 <a href="资料/备用视频 · PCA 与随机 SVD.mp4">旧案例视频</a>。右侧二维码通往 <a href="https://veritheo-research.leisurelykestrel2.chatgpt.site/">公网平台</a>，与本机演示库独立。退出时在启动窗口按 Ctrl+C。</p>
+</div><img src="资料/公网体验二维码.svg" alt="研证公网平台"></footer>
+</main></body></html>

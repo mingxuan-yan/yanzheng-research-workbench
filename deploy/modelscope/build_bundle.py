@@ -20,14 +20,16 @@ REGISTRY = "webapp/evidence_registry_manifest.json"
 REGISTRY_SHA256 = "680f0551ed3d01bed45447b8356268c457686fdb4bed12d66c027a83af2236b0"
 PYTHON_MODULES = (
     "app", "benchmark_service", "benchmark_sources", "competition_showcase", "catalog", "engine", "entailment_service", "evidence_access", "evidence_registry",
-    "experiment_worker", "experiments", "falsification_service", "lean_api", "lean_service", "lean_sketch_service",
+    "experiment_worker", "experiments", "falsification_service", "heartbeat_service", "lean_api", "lean_service", "lean_sketch_service",
+    "briefing_service", "replication_service",
     "lean_worker", "literature_service", "micro_experiment_worker", "micro_experiments", "model_service", "planner",
     "review_bridge", "storage", "theory", "theory_examples", "theory_review", "workflow", "verification_pipeline",
 )
 STATIC_FILES = (
     "showcase.html", "showcase.css", "showcase.js", "proposal-review.html", "proposal-review.js",
     "index.html", "app.js", "styles.css", "workbench-polish.css", "atlas-cosmos.js",
-    "lean-ui.js", "validation-pipeline.js", "companion.js", "assets/favicon.svg", "assets/icons.svg",
+    "lean-ui.js", "validation-pipeline.js", "heartbeat.js", "research-tools.js", "research-tools.css",
+    "companion.js", "assets/favicon.svg", "assets/icons.svg",
     "assets/research-dragon.png", "assets/lucide/LICENSE",
 )
 LUCIDE_ICONS = (

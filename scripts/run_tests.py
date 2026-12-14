@@ -27,6 +27,7 @@ def main():
         # initialize the user's normal research database.
         os.environ["YANZHENG_DB_PATH"] = str(Path(folder) / "import-only.db")
         os.environ["YANZHENG_MODEL_PROVIDER"] = "demo"
+        os.environ["YANZHENG_HEARTBEAT_SCHEDULER"] = "0"
         # test_evidence_registry_io requires a fresh, explicitly provided
         # fixture root under <project>/output/lean-reliability. The default
         # entry point supplies it before discovery and removes it afterwards;

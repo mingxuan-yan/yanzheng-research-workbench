@@ -422,6 +422,17 @@ def report(project):
                 and item.get("execution", {}).get("timed_out") is False]
     protocol = protocol_consistency_checks(project)
     routing = route_verifications(project)
+    # A trusted proof of the negation refutes one parameter choice. It must
+    # never increase the fixed-case pass count or certify an entire project.
+    sketches = [r for r in project.get("lean_sketch_runs", []) if isinstance(r, dict)
+                and r.get("schema_version") == "lean-sketch-run-v2"
+                and not r.get("backup_restore")
+                and (r.get("trust") or {}).get("passed") is True
+                and (r.get("trust") or {}).get("audit_completed") is True
+                and (r.get("execution") or {}).get("case_started") is True
+                and (r.get("execution") or {}).get("exit_code") == 0]
+    sketch_passes = sum(s.get("status") == "passed" and s.get("checked_polarity") == "claim" for s in sketches)
+    sketch_refutations = sum(s.get("status") == "refuted" and s.get("checked_polarity") == "negation" for s in sketches)
     exp_runs = [r for r in project.get("experiments", []) if isinstance(r, dict) and r.get("status") == "success"]
     contract_ok = any(l.get("checks") and l["checks"][0]["status"] == "passed" for l in lanes)
     anchor_ok = any(any(c["id"] == "evidence_locator" and c["status"] == "passed" for c in l.get("checks", [])) for l in lanes)
@@ -437,10 +448,11 @@ def report(project):
          "detail": f"静态核查配置网格乘积、2q+2 矩阵访问预算、非零截断基线与指标公式（发现 {protocol['finding_count']} 项待修正风险）"},
         {"step": "04", "id": "numerical_gate", "title": "参数化数值与解析反例检验",
          "status": "passed" if exp_runs else "not_run",
-         "detail": f"已记录 {len(exp_runs)} 轮独立数值对照实验" if exp_runs else "可进入实验工作台运行固定随机 SVD 数值对照或查看解析反例"},
+         "detail": f"已记录 {len(exp_runs)} 轮独立数值对照实验" if exp_runs else "可进入实验工作台选择四类固定模板或查看解析反例"},
         {"step": "05", "id": "lean_and_human_gate", "title": "受控 Lean 4 形式化核验与研究者裁决",
-         "status": "passed" if verified else "needs_review",
-         "detail": f"已通过 {len(verified)} 次固定引理内核与公理闭包审计；已映射 {len(routing['lean_cases'])} 项关联形式引理"},
+         "status": "passed" if verified and not sketch_refutations else "needs_review",
+         "detail": f"已通过 {len(verified)} 次固定引理审计，映射 {len(routing['lean_cases'])} 项形式引理。"
+                   f"参数命题通过 {sketch_passes} 次，驳回 {sketch_refutations} 次，仅适用于对应参数"},
     ]
     return {"schema_version": "model-validation-pipeline-v1", "project_id": project.get("id"),
             "lanes": lanes,
@@ -454,5 +466,6 @@ def report(project):
                                       "scientifically_validated": None,
                                       "note": "结构可用率、人工采用率与科学正确性分开统计；没有独立判定时不报告科研准确率。"},
             "lean_summary": {"recorded_runs": len(lean), "trusted_fixed_case_passes": len(verified),
+                             "parameter_passes": sketch_passes, "parameter_refutations": sketch_refutations,
                              "timeouts": sum(item.get("status") == "timeout" for item in lean),
                              "scope": "只核验登记固定案例的准确形式陈述，不执行模型任意代码，不自动证明当前研究命题。"}}

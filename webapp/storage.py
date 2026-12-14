@@ -596,6 +596,29 @@ def _validate_backup_project(project):
         _plan(project["research_plan"], "当前行动计划")
     for plan in _objects(project.get("research_plan_history", []), "行动计划历史", identified=True):
         _plan(plan, "历史行动计划")
+    import replication_service
+    import briefing_service
+    for task in _objects(project.get("replication_tasks", []), "复现清单", identified=True):
+        _timestamp(task["created_at"], "复现时间")
+        _identifier(task["revision"], "复现版本")
+        for item in _objects(task.get("comparisons", []), "复现差异", identified=True):
+            _timestamp(item["created_at"], "差异记录时间")
+        replication_service.validate_task(project, task)
+    for note in _objects(project.get("experiment_observations", []), "实验失效条件", identified=True):
+        _timestamp(note["created_at"], "记录时间")
+        _text(note["condition"], "失效条件", 300)
+        _text(note["reason"], "失效现象", 600)
+        replication_service.find(project.get("experiments", []), note["run_id"], "实验")
+    for entry in _objects(project.get("experiment_revisions", []), "实验方案修订", identified=True):
+        _timestamp(entry["confirmed_at"], "修订确认时间")
+        _text(entry["text"], "修订内容", 800)
+        run = replication_service.find(project.get("experiments", []), entry["run_id"], "实验")
+        if entry["topic_id"] != run["selected_topic_id"] or entry["topic_title"] != run["selected_topic_snapshot"]["title"]:
+            _fail("方案修订与运行时选题不符")
+    for report in _objects(project.get("weekly_reports", []), "组会周报", identified=True):
+        _timestamp(report["confirmed_at"], "确认时间")
+        _objects(report["items"], "周报依据")
+        briefing_service.validate_report(project, report)
 
 
 def validate_project(project):
@@ -686,7 +709,8 @@ def restored_projects(document):
         # envelope. Carry the import boundary with each existing record while
         # leaving original result/status fields and identifier links intact.
         provenance = project["backup_restore"]
-        for field in ("literature_searches", "model_calls", "experiments", "lean_runs", "paper_documents", "proposal_ai_reviews"):
+        for field in ("literature_searches", "model_calls", "experiments", "lean_runs", "paper_documents", "proposal_ai_reviews",
+                      "replication_tasks", "weekly_reports", "experiment_observations", "experiment_revisions", "lean_sketch_runs"):
             for item in project.get(field, []):
                 item["backup_restore"] = copy.deepcopy(provenance)
                 if field == "paper_documents":

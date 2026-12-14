@@ -203,7 +203,8 @@ class CloudDemo:
         public_model = self.core.ModelService(env_file=self.absent_env, environ={"YANZHENG_MODEL_PROVIDER": "demo"})
         self.public_app = self.core.create_app(
             self.process_root / "public.sqlite", model_client=public_model,
-            lean_client=_disabled_lean, evidence_client=self.evidence, online_reviews=False)
+            lean_client=_disabled_lean, evidence_client=self.evidence, online_reviews=False,
+            heartbeat_scheduler=False)
 
     def _cleanup(self):
         now = self.clock()
@@ -227,7 +228,8 @@ class CloudDemo:
                                  enabled=self.model_enabled)
             application = self.core.create_app(
                 directory / "demo.sqlite", model_client=model,
-                lean_client=_disabled_lean, evidence_client=self.evidence, online_reviews=False)
+                lean_client=_disabled_lean, evidence_client=self.evidence, online_reviews=False,
+                heartbeat_scheduler=False)
             now = self.clock()
             self.sessions[token] = Session(application, model, directory, now, now)
             self.issued.append(now)
@@ -418,7 +420,8 @@ class CloudDemo:
                     return
                 session.mutations += 1
                 if (path.endswith("/literature-search") or path.endswith("/experiments")
-                        or path.endswith("/micro-experiments")
+                        or path.endswith("/micro-experiments") or path == "/api/heartbeat/run"
+                        or ("/replications/" in path and path.rstrip("/").endswith("/run"))
                         or path.endswith("/lean/runs") or path.endswith("/lean/sketch") or path == "/api/lean/warmup"):
                     await answer({"detail": DISABLED_MESSAGE, "code": "cloud_execution_disabled"}, 503)
                     return

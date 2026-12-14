@@ -441,6 +441,11 @@ def render_decision_package(project):
             if action.get("proposal_id"):
                 lines.append("  待审修订记录：" + _markdown_text(action["proposal_id"]))
         lines.append("- 行动状态记录实际执行范围；阅读与接受修订须由研究者明确确认。")
+    from briefing_service import decision_details
+    details = decision_details(project)
+    if details:
+        lines.extend(["", "## 实验、复现与核验记录", ""])
+        lines.extend("- " + _markdown_text(fact) for fact in details)
     lines.extend(["", "研究记录不证明科学结论成立。", ""])
     return "\n".join(lines)
 
@@ -527,6 +532,10 @@ def render_plan(project):
             metrics = run.get("metrics", {})
             lines.append("- 运行 " + _markdown_text(run["id"]) + "；状态：" + _markdown_text(run["status"]) + "；原选题：" + _markdown_text(run.get("selected_topic_snapshot", {}).get("title", "未记录")) + "；固定矩阵 " + str(metrics.get("matrix_count", 0)) + "；随机运行 " + str(metrics.get("randomized_run_count", 0)) + "；基线运行 " + str(metrics.get("baseline_run_count", 0)) + "。")
             lines.extend("  - " + _markdown_text(item) for item in run.get("limitations", []))
+    revisions = [item for item in project.get("experiment_revisions", []) if item["topic_id"] == topic["id"]]
+    if revisions:
+        lines.extend(["", "## 已确认的实验方案修订", ""])
+        lines.extend("- " + _markdown_text(f'{r["confirmed_at"]} · {r["text"]} · 依据 {r["run_id"]}') for r in revisions)
     lines.extend(["", "## 操作历史", ""])
     lines.extend("- " + event["created_at"] + " · " + _markdown_text(event["summary"]) for event in project["history"])
     return "\n".join(lines) + "\n"

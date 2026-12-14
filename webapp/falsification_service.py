@@ -501,6 +501,42 @@ def workspace_pitfall_ledger(projects, active_project=None):
                     "witness_ref": f"Proposal {str(dec.get('proposal_id', ''))[:8]}",
                 })
 
+        # Execution errors and scientific negative results have different meanings.
+        from briefing_service import TITLES, config_text
+        runs = {r["id"]: r for r in proj.get("experiments", []) if isinstance(r, dict) and r.get("id")}
+        observations = [(r, None) for r in runs.values() if r.get("status") == "failed"]
+        observations.extend((runs[n["run_id"]], n) for n in proj.get("experiment_observations", [])
+                            if n.get("run_id") in runs)
+        for run, note in observations:
+            kind = run.get("experiment_type")
+            title = TITLES.get(kind, "数值实验")
+            error = (run.get("error") or {}).get("message") or "执行未完成，未取得可信的实测结果"
+            entries.append({
+                "id": f'pit-experiment-{pid}-{(note or run)["id"]}', "origin": "workspace_project",
+                "project_id": pid, "project_title": ptitle, "category": "experiment_observation" if note else "experiment_failed",
+                "category_label": "研究者记录失效条件" if note else "实验执行失败",
+                "title": f"[{ptitle[:22]}] {title} · " + (note["condition"][:80] if note else "运行未完成"),
+                "domain_tags": [title, {"randomized_svd": "低秩", "convex_opt": "凸优化", "lora_rank": "LoRA",
+                                        "nystrom_kernel": "核近似"}.get(kind, "")],
+                "symptom": note["reason"] if note else error,
+                "root_cause": ("研究者记录的条件 · " + note["condition"] if note else "执行异常，原因待核查") + " · " + config_text(run),
+                "prevention": "核对参数与适用条件，在相同配置下复核后再修订方案",
+                "witness_ref": f'Experiment {run["id"]}', "run_id": run["id"],
+            })
+
+        for sketch in proj.get("lean_sketch_runs", []):
+            if sketch.get("status") != "refuted":
+                continue
+            entries.append({
+                "id": f'pit-sketch-{pid}-{sketch["id"]}', "origin": "workspace_project",
+                "project_id": pid, "project_title": ptitle, "category": "lean_refutation",
+                "category_label": "参数命题被驳回", "title": f'[{ptitle[:22]}] {sketch["template_title"]}',
+                "domain_tags": ["Lean", "预算", "组数"], "symptom": sketch["statement"],
+                "root_cause": "已核验所填参数下的否定命题",
+                "prevention": "逐项核对维度、重复次数和不等式方向，再提交核验",
+                "witness_ref": f'Lean {sketch["id"]}',
+            })
+
         # 4. Failed Lean 4 formal runs (e.g. sorry / unapproved axiom / invalid equality)
         for lrun in proj.get("lean_runs", []) or []:
             ver = (lrun or {}).get("verification") or {}

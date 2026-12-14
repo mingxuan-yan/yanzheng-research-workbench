@@ -16,6 +16,10 @@
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
   const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+  const researchTools = window.YanzhengResearchTools?.create({
+    api, date, escape, toast, setView, openProject, state, refreshProjects, renderProject, syncMutationControls,
+    chooseValidationMode
+  });
   const list = value => Array.isArray(value) ? value : value ? [value] : [];
   const text = value => list(value).join("；");
   const line = value => escape(text(value));
@@ -23,6 +27,8 @@
     try { const url = new URL(String(value)); return ["https:", "http:"].includes(url.protocol) ? escape(url.href) : null; } catch { return null; }
   };
   const localIconPaths = {
+    flask: '<path d="M9 3h6M10 3v7L4 19a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2l-6-9V3M8 14h8"/>',
+    brief: '<rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 2v4m8-4v4M4 9h16M8 13h8m-8 4h5"/>',
     target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
     cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -143,11 +149,11 @@
     }
   }
   function setView(view, updateHash = true) {
-    if (!["explore", "projects", "records", "literature", "experiments", "benchmark", "library", "about"].includes(view)) view = "explore";
+    if (!["explore", "projects", "records", "literature", "experiments", "benchmark", "heartbeat", "replication", "weekly", "library", "about"].includes(view)) view = "explore";
     state.view = view;
     $$(".screen").forEach(screen => { screen.hidden = screen.id !== `screen-${view}`; });
     $$(".nav-item").forEach(button => { const active = button.dataset.view === view; button.classList.toggle("is-active", active); active ? button.setAttribute("aria-current", "page") : button.removeAttribute("aria-current"); });
-    $("#view-label").textContent = { explore: "方向探索", projects: "研究项目", records: "研究记录", literature: "文献工作台", experiments: "实验工作台", benchmark: "实证评估", library: "案例与证据", about: "关于研证" }[view];
+    $("#view-label").textContent = { explore: "方向探索", projects: "研究项目", records: "研究记录", literature: "文献工作台", experiments: "实验工作台", benchmark: "实证评估", heartbeat: "研究心跳", replication: "论文复现向导", weekly: "研究周报与组会准备", library: "案例与证据", about: "关于研证" }[view];
     $(".sidebar").classList.remove("is-open");
     $("#mobile-menu").setAttribute("aria-expanded", "false");
     $("#mobile-menu").setAttribute("aria-label", "展开导航");
@@ -158,6 +164,8 @@
     if (view === "literature") renderLiterature();
     if (view === "experiments") loadExperiments();
     if (view === "benchmark") loadBenchmark();
+    if (view === "heartbeat") window.YanzhengHeartbeat?.show();
+    if (view === "replication" || view === "weekly") researchTools?.show(view);
     if (view === "library") loadLibrary();
   }
   function refreshStats() {
@@ -175,6 +183,7 @@
     if (state.view === "records") renderRecords();
     if (state.view === "literature" && renderLiteratureView) renderLiterature();
     if (state.view === "experiments") renderExperiments();
+    if (!state.project && ["replication", "weekly"].includes(state.view)) researchTools?.show(state.view);
   }
   function mapOf(project) { return project?.direction_map || {}; }
   function activeProviderName() {
@@ -586,7 +595,7 @@
     } else {
       if (stage !== "topic_selected") content += renderGenerationPanel(map);
       if (stage === "clarifying") content += renderQuestions(map);
-      else if (stage === "topic_selected") content += renderPlan(map);
+      else if (stage === "topic_selected") content += (researchTools?.confirmed(project) || "") + renderPlan(map);
       else content += renderDirections(map);
     }
     $("#project-content").innerHTML = content;
@@ -1156,7 +1165,13 @@
   function renderExperiments() {
     activateValidationProject(state.project);
     if (state.validationMode === "theory") renderTheory();
-    else { renderNumericalExperiments(); $("#experiments-content").insertAdjacentHTML("afterbegin", workbenchTabs()); }
+    else {
+      renderNumericalExperiments();
+      $("#experiments-content").insertAdjacentHTML("afterbegin", workbenchTabs());
+      if (state.project && researchTools) {
+        $("#experiments-content .direction-head")?.insertAdjacentHTML("beforebegin", researchTools.revisionPanel(state.project));
+      }
+    }
   }
   function renderNumericalExperiments() {
     const target = $("#experiments-content"), project = state.project;
@@ -1171,7 +1186,7 @@
     const topic = list(mapOf(project).topics).find(item => item.id === mapOf(project).selected_topic_id);
     const input = (name, label, min, max) => `<label for="experiment-${name}">${label}<input type="number" id="experiment-${name}" name="${name}" required min="${min}" max="${max}" step="1" value="${escape(config[name])}"></label>`;
     const supportedForm = `<section class="panel experiment-config"><span class="section-kicker">A SMALL, REPRODUCIBLE EXPERIMENT</span><h2>随机低秩逼近 · 首轮验证</h2><p class="experiment-topic">你已选择：${escape(topic?.title || "研究方向")}</p><p class="experiment-disclosure">在本机运行固定 NumPy 程序，对 3 类合成矩阵比较过采样 p 与幂迭代 q，并与截断 SVD 基线对照。不会调用模型、上传数据或执行用户代码。单次运行上限约 20 秒。</p><form id="experiment-form"><div class="experiment-fields">${input("rows", "矩阵行数（40—240）", 40, 240)}${input("cols", "矩阵列数（20—160）", 20, 160)}${input("rank", "目标秩（2—32）", 2, 32)}${input("repeats", "每配置随机重复（1—5）", 1, 5)}<label for="experiment-p">过采样 p（最多 3 个）<input id="experiment-p" name="p_values" required value="${escape(Array.isArray(config.p_values) ? config.p_values.join(", ") : config.p_values || "")}" placeholder="4, 8, 16"></label><label for="experiment-q">幂迭代 q（0—2，最多 3 个）<input id="experiment-q" name="q_values" required value="${escape(Array.isArray(config.q_values) ? config.q_values.join(", ") : config.q_values || "")}" placeholder="0, 1"></label>${input("data_seed", "数据种子", 0, 2147483647)}</div><p class="experiment-config-note">目标秩必须小于行列数的较小值；p 不超过 min(64, 较小维度 − 目标秩)。固定数据种子用于复现，多个采样种子不算多个独立数据集。</p><div id="experiment-message" class="message" role="alert" hidden></div><button type="submit" class="button button-primary" ${state.experimentBusy ? "disabled" : ""}>${state.experimentBusy ? '<span class="spinner" aria-hidden="true"></span>本地实验正在运行' : `${icon("cpu")}运行首轮实验`}</button></form></section>`;
-    const unsupported = `<section class="panel experiment-pending"><span class="section-kicker">EXPERIMENT PLAN</span><h2>${project.stage === "topic_selected" ? "这个课题的实验仍待实现。" : "先由你选择研究方向。"}</h2><p>${escape(workspace.reason || "当前方向不在固定实验支持范围内。")}</p>${topic ? `<h3>已选课题的首轮步骤</h3>${stringList(topic.first_validation?.steps, true)}` : ""}<p class="experiment-disclosure">当前可执行范围为随机低秩逼近的合成矩阵实验。其他课题保留各自计划，不会套用 SVD 或把计划显示为已运行。</p><button type="button" class="button button-secondary" data-action="return-research">返回研究方向</button></section>`;
+    const unsupported = `<section class="panel experiment-pending"><span class="section-kicker">EXPERIMENT PLAN</span><h2>${project.stage === "topic_selected" ? "随机 SVD 与当前选题不匹配，可选用下方其他模板" : "先由你选择研究方向。"}</h2><p>${escape(workspace.reason || "当前方向不在固定实验支持范围内。")}</p>${topic ? `<h3>已选课题的首轮步骤</h3>${stringList(topic.first_validation?.steps, true)}` : ""}<p class="experiment-disclosure">当前可执行范围为随机低秩逼近的合成矩阵实验。其他课题保留各自计划，不会套用 SVD 或把计划显示为已运行。</p><button type="button" class="button button-secondary" data-action="return-research">返回研究方向</button></section>`;
     const microSuiteHtml = renderMicroExperimentSuite(project, workspace, topic);
     target.innerHTML = toolbar + (workspace.supported ? supportedForm : unsupported) + microSuiteHtml + `<div class="direction-head"><h3>${runs.length} 轮实际运行记录</h3><span>与历史示例档案分别保存</span></div>${runs.length ? [...runs].reverse().map(run => renderExperimentRun(run, project.id)).join("") : '<div class="empty-state small-empty"><h2>这个项目还没有运行实验。</h2><p>参数、真实结果、检查与失败状态会在运行后保存。</p></div>'}${runs.length ? `<div class="workflow-link experiment-revise"><div><strong>让实际结果影响下一轮问题。</strong><p>点击后将重新打开方向比较，把实验结果摘要、简报与研究资料发送至${escape(activeServiceName())}，发起一次模型请求并消耗额度。先前选题与运行快照保留，修订后仍由你重新选择。</p></div><button type="button" class="button button-secondary" data-action="revise-from-experiments" ${state.status?.model?.configured ? "" : "disabled"}>依据结果修订方向</button></div>` : ""}`;
     syncMutationControls();
@@ -1658,6 +1673,13 @@
       const res = await api(`/api/projects/${encodeURIComponent(projectId)}/lean/sketch`, { method: "POST", body: JSON.stringify(body) });
       if (state.project?.id === projectId) {
         state.project.lean_sketch_runs = res.runs || [];
+        if (res.event) {
+          state.project.history.push(res.event);
+          state.project.updated_at = res.updated_at;
+          state.project.validation_report = res.validation_report;
+          renderProject();
+          state.benchmark = null;
+        }
         renderExperiments();
       }
       const st = res.sketch?.status;
@@ -1914,7 +1936,7 @@
         </div>
       </div>
       ${warnings.length ? `<div class="pitfall-alert-box"><strong>当前活跃项目避坑预警（命中 ${warnings.length} 条历史负结果经验）：</strong><ul>${warnings.map(w => `<li><strong>${escape(w.title)}</strong>（关联词：${escape(list(w.matched_keywords).join("、"))}）→ <em>规避方案：${escape(w.prevention)}</em></li>`).join("")}</ul></div>` : ""}
-      <div class="repro-items-grid">${entries.slice(0, 8).map(item => `<article class="repro-item-card">
+      <div class="repro-items-grid">${entries.map(item => `<article class="repro-item-card">
         <div class="repro-item-head">
           <div><span class="repro-item-code">${escape(item.category_label)} · ${escape(item.witness_ref || "")}</span><strong>${escape(item.title)}</strong></div>
           <span class="stage-pill">${item.origin === "workspace_project" ? "本机项目沉淀" : "经典基准陷阱"}</span>
@@ -2228,9 +2250,9 @@
     const capabilities = status.capabilities || {}, model = status.model || {};
     const providerLabel = activeProviderName();
     const serviceLabel = activeServiceName();
-    const available = [status.storage === "sqlite" ? "真实本地保存：简报、回答、选择、题录、阅读笔记与实验可恢复导出" : null, capabilities.literature_search === "available" ? "公开题录检索：Crossref / arXiv，记录成功、无结果与失败" : null, capabilities.reading_notes ? "用户确认阅读：分开保存摘要或相关正文的笔记、位置和日期" : null, capabilities.theory_workspace ? "理论论证：命题版本、阅读依据、待确认修订、引理依赖与证明缺口" : null, capabilities.experiments === "randomized_svd" ? "本地首轮实验：已选的随机低秩方向可运行固定 SVD 对照，记录误差、耗时与检查" : "浏览已有阅读、实验与案例档案"].filter(Boolean);
-    const configBtn = !status.cloud_demo ? `<button type="button" class="button button-primary button-small" data-action="open-model-config">配置 DeepSeek / API Key</button>` : "";
-    $("#capability-content").innerHTML = `<span class="section-kicker">CURRENT VERSION · ${escape(status.version)}</span><h2>能力与实际完成程度</h2><h3>已经可用</h3><ul>${available.map(item => `<li>${icon("check")}${escape(item)}</li>`).join("")}</ul><h3>Skill 驱动多模型协同流程（DeepSeek / 千问）</h3><p class="about-model-state">${escape(modelStateLabel())}${model.configured ? ` · ${escape(model.model || providerLabel)}` : ""}</p><p class="about-disclosure">${model.configured ? `${escape(providerLabel)} 按 Skill 规则判断：信息不足时提出少量澄清问题，信息足够时生成候选，并依据补充资料、题录、用户阅读笔记或实验摘要修订。返回结果经后端校验，推荐不会自动成为已选课题。` : "可在网页「模型配置」中直接填写 DeepSeek API Key 或百炼密钥（仅写入本机 webapp/.env，不向网页回显）。未配置时可体验本地规则流程。"}</p><p class="about-disclosure">新建时可选择模型辅助（DeepSeek / 千问）或本地演示。每次模型调用会把简报、回答及本项目相关资料发送至${escape(serviceLabel)}并消耗额度；查询、保存笔记和本地实验各有独立日志。</p><div class="mode-popover-actions">${configBtn}<button type="button" class="button button-secondary button-small" data-action="refresh-model-status">刷新配置状态</button></div><h3>当前边界</h3><ul class="planned">${["模型不自动读取论文全文，阅读范围由用户确认", "数值实验支持固定随机低秩逼近；理论工作台另提供固定 Lean 案例入口，可用性由其环境状态确认", "数值检查不等于独立科学复核，新算法与一般性结论仍需验证", "理论路线仍待形式核验；固定 Lean 案例单独运行，通过只针对记录中的形式陈述", "魔搭创空间在线发布仍待完成"].map(item => `<li>${icon("circle")}${item}</li>`).join("")}</ul><p class="about-disclosure">题录返回、内容阅读、科学论断支持和实验验证是不同状态。历史档案与本项目新执行结果分别保存。</p>`;
+    const available = [status.storage === "sqlite" ? "真实本地保存：简报、回答、选择、题录、阅读笔记与实验可恢复导出" : null, capabilities.literature_search === "available" ? "公开题录检索：Crossref / arXiv，记录成功、无结果与失败" : null, capabilities.reading_notes ? "用户确认阅读：分开保存摘要或相关正文的笔记、位置和日期" : null, capabilities.theory_workspace ? "理论论证：命题版本、阅读依据、待确认修订、引理依赖与证明缺口" : null, capabilities.experiments === "randomized_svd" ? "实验工作台支持随机 SVD、凸优化、LoRA 和 Nyström 核近似，记录误差、耗时与参数" : "浏览已有阅读、实验与案例档案"].filter(Boolean);
+    if (capabilities.paper_replication) available.push("论文复现向导可定位原句、核对缺项并保存实测对照"); if (capabilities.weekly_reports) available.push("组会周报可回查真实记录、保存讨论问题与下周计划"); if (capabilities.research_heartbeat) available.push("研究心跳按订阅生成文献简报，定时检索需保持服务在线并启用调度"); const configBtn = !status.cloud_demo ? `<button type="button" class="button button-primary button-small" data-action="open-model-config">配置 DeepSeek / API Key</button>` : "";
+    $("#capability-content").innerHTML = `<span class="section-kicker">CURRENT VERSION · ${escape(status.version)}</span><h2>能力与实际完成程度</h2><h3>已经可用</h3><ul>${available.map(item => `<li>${icon("check")}${escape(item)}</li>`).join("")}</ul><h3>Skill 驱动多模型协同流程（DeepSeek / 千问）</h3><p class="about-model-state">${escape(modelStateLabel())}${model.configured ? ` · ${escape(model.model || providerLabel)}` : ""}</p><p class="about-disclosure">${model.configured ? `${escape(providerLabel)} 按 Skill 规则判断：信息不足时提出少量澄清问题，信息足够时生成候选，并依据补充资料、题录、用户阅读笔记或实验摘要修订。返回结果经后端校验，推荐不会自动成为已选课题。` : "可在网页「模型配置」中直接填写 DeepSeek API Key 或百炼密钥（仅写入本机 webapp/.env，不向网页回显）。未配置时可体验本地规则流程。"}</p><p class="about-disclosure">新建时可选择模型辅助（DeepSeek / 千问）或本地演示。每次模型调用会把简报、回答及本项目相关资料发送至${escape(serviceLabel)}并消耗额度；查询、保存笔记和本地实验各有独立日志。</p><div class="mode-popover-actions">${configBtn}<button type="button" class="button button-secondary button-small" data-action="refresh-model-status">刷新配置状态</button></div><h3>当前边界</h3><ul class="planned">${["模型不自动读取论文全文，阅读范围由用户确认", "数值实验使用四类固定合成数据模板，Lean 4 仅核验已登记的条件", "数值检查不等于独立科学复核，新算法与一般性结论仍需验证", "理论路线仍待形式核验；固定 Lean 案例单独运行，通过只针对记录中的形式陈述", "魔搭创空间在线发布仍待完成"].map(item => `<li>${icon("circle")}${item}</li>`).join("")}</ul><p class="about-disclosure">题录返回、内容阅读、科学论断支持和实验验证是不同状态。历史档案与本项目新执行结果分别保存。</p>`;
     $("#mode-label").textContent = modelStateLabel();
     $("#mode-title").textContent = model.configured ? `Skill 驱动 · ${providerLabel} (${model.model})` : "Skill 驱动 · 多模型与本地协同";
     $("#mode-description").textContent = model.configured
@@ -2313,6 +2335,9 @@
     }
     const selected = project.stage === "topic_selected";
     const actions = { theory_card_saved: "保存数学命题卡", theory_proposal_created: "生成待确认的命题修订", theory_proposal_accepted: "接受命题修订与证明规划", theory_proposal_rejected: "拒绝本次命题建议", theory_proposal_failed: "命题修订本次未完成", theory_example_created: "创建独立公开论证案例", created: "开始研究", project_created: "开始研究", answered: "补充澄清回答", answers_submitted: "补充澄清回答", clarified: "澄清完成", directions_generated: "整理候选方向", topic_selected: "选择研究方向", selected: "选择研究方向", reopened: "重新比较方向", directions_reopened: "重新比较方向", literature_searched: "保存独立文献查询", model_generated: "千问生成候选方向", model_call_failed: "千问调用未成功", qwen_generated: "千问生成候选方向", qwen_generation_failed: "千问生成未完成", qwen_directions_generated: "千问生成候选方向", skill_workflow_applied: "保存校验后的研究进展", skill_workflow_failed: "Skill 流程本次未完成", workflow_advanced: "更新 Skill 研究流程", workflow_failed: "Skill 流程未完成", workflow_input_saved: "保存研究补充输入", skill_input_saved: "保存当前科研输入", reading_note_added: "保存用户确认的阅读笔记", experiment_completed: "完成本地实验", experiment_failed: "本地实验未完成", qwen_generation_not_applied: "千问结果未应用" };
+    Object.assign(actions, { replication_saved: "保存复现清单", replication_compared: "记录复现差异",
+      weekly_report_confirmed: "确认组会周报", experiment_observation_saved: "记录实验失效条件",
+      experiment_revision_confirmed: "确认实验方案修订", lean_sketch_verified: "核验参数命题" });
     const historyItems = list(project.history);
     $("#records-content").innerHTML = `<div class="records-toolbar"><label for="record-project">当前研究<select id="record-project">${state.projects.map(item => `<option value="${escape(item.id)}" ${item.id === project.id ? "selected" : ""}>${escape(item.title)}</option>`).join("")}</select></label><div class="record-actions"><button type="button" class="button button-secondary button-small" data-action="open-reproducibility-audit">${icon("shield")}顶会可复现性审计</button><button type="button" class="button button-secondary button-small" data-action="download-decision-package-tex" ${selected ? "" : 'disabled aria-describedby="record-note"'}>${icon("download")}LaTeX 立项包 (.tex)</button><button type="button" class="button button-secondary button-small" data-action="download-reproducibility-md">${icon("download")}可复现性报告 (.md)</button><button type="button" class="button button-secondary button-small" data-action="download-reproducibility-tex">${icon("download")}LaTeX 附录 (.tex)</button><button type="button" class="button button-secondary button-small" data-action="download-json">${icon("download")}导出 JSON</button><button type="button" class="button button-secondary button-small" data-action="download-plan" ${selected ? "" : 'disabled aria-describedby="record-note"'}>导出计划</button></div></div><section class="panel history-panel"><h2>${escape(project.title)}</h2><ol class="history-list">${historyItems.map(item => `<li><time datetime="${escape(item.created_at)}">${escape(date(item.created_at, true))}</time><strong>${escape(actions[item.action] || "研究记录更新")}</strong><p>${escape(item.summary)}</p></li>`).join("")}</ol>${historyItems.length ? "" : '<p class="panel-subtitle">暂时没有事件记录。</p>'}</section>${renderModelCalls(project)}<p class="record-note" id="record-note">${selected ? "完整记录包含原始想法、澄清问答、候选方向与选择依据。" : "选择方向后，就可以导出首轮计划。"}</p>`;
   }
@@ -2324,7 +2349,7 @@
   async function openProject(id, view = "explore") {
     if (state.mutating || state.experimentBusy || state.literatureBusy || leanBusy()) { toast("当前操作仍在进行，保存完成后再切换研究项目。"); return; }
     const token = ++state.opening;
-    const target = view === "records" ? $("#records-content") : view === "literature" ? $("#literature-content") : view === "experiments" ? $("#experiments-content") : $("#project-content");
+    const target = ["replication", "weekly", "records", "literature", "experiments"].includes(view) ? $("#" + view + "-content") : $("#project-content");
     setView(view);
     if (view === "explore") { $("#intake-panel").hidden = true; target.hidden = false; }
     target.innerHTML = '<div class="loading-state"><span class="spinner" aria-hidden="true"></span>正在打开研究记录……</div>';
@@ -2334,6 +2359,7 @@
       state.project = project.project || project;
       remember(state.project.id);
       renderProject();
+      if (["replication", "weekly"].includes(state.view)) researchTools?.show(state.view);
       if (view === "records") renderRecords();
       if (view === "literature") renderLiterature();
       if (view === "experiments") await loadExperiments(true);

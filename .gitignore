@@ -6,6 +6,9 @@
 **/.env.*
 !**/.env.example
 webapp/data/
+# Local chat archives and generated slide previews stay on the author's machine.
+/codex-handoff/
+/finals/PPT逐页预览/
 *.db
 *.db-wal
 *.db-shm

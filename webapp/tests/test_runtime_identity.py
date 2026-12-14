@@ -44,6 +44,10 @@ class RuntimeIdentityTest(unittest.TestCase):
         return Response()
 
     def test_doctor_distinguishes_old_current_and_unrecognized_without_exposing_status(self):
+        with patch.object(doctor, "build_opener") as opener:
+            opener.return_value.open.return_value = self.response(
+                {"storage": "sqlite", "mode": "deepseek", "build": {"id": "current"}})
+            self.assertEqual(doctor.running_service(8097, {"id": "current"})["state"], "current")
         for identity, expected in ((None, "restart_required"), ({"id": "old"}, "restart_required"),
                                     ({"id": "local"}, "current")):
             payload = {"storage": "sqlite", "mode": "demo", "private_fixture": "must not be returned"}

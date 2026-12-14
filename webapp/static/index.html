@@ -9,10 +9,13 @@
   <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/workbench-polish.css?v=20261130-phase2">
+  <link rel="stylesheet" href="/static/research-tools.css">
   <meta name="yanzheng-ui-version" content="workbench-veritheo-20261130-phase2">
   <script src="/static/atlas-cosmos.js" defer></script>
   <script src="/static/lean-ui.js" defer></script>
   <script src="/static/validation-pipeline.js" defer></script>
+  <script src="/static/heartbeat.js" defer></script>
+  <script src="/static/research-tools.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/companion.js" defer></script>
 </head>
@@ -66,6 +69,9 @@
       <button class="nav-item" type="button" data-view="literature"><span data-icon="book"></span><span>文献工作台</span></button>
       <button class="nav-item" type="button" data-view="experiments"><span data-icon="cpu"></span><span>实验工作台</span></button>
       <button class="nav-item" type="button" data-view="benchmark"><span data-icon="shield"></span><span>实证评估</span></button>
+      <button class="nav-item" type="button" data-view="heartbeat"><span data-icon="clock"></span><span>研究心跳</span></button>
+      <button class="nav-item" type="button" data-view="replication"><span data-icon="flask"></span><span>论文复现向导</span></button>
+      <button class="nav-item" type="button" data-view="weekly"><span data-icon="brief"></span><span>研究周报</span></button>
       <button class="nav-item" type="button" data-view="projects"><span data-icon="folder"></span><span>研究项目</span><span class="nav-count" id="nav-project-count">0</span></button>
       <button class="nav-item" type="button" data-view="records"><span data-icon="history"></span><span>研究记录</span></button>
       <button class="nav-item" type="button" data-view="library"><span data-icon="cpu"></span><span>案例与证据</span></button>
@@ -228,6 +234,9 @@
       <section id="screen-literature" class="screen" hidden><div class="page-heading"><div class="eyebrow">LOOK UP, THEN READ</div><h1>文献工作台</h1><p>从公开题录找到阅读入口，把实际查询与阅读范围留在记录里。</p></div><div id="literature-content"></div></section>
       <section id="screen-experiments" class="screen" hidden><div class="page-heading"><div class="eyebrow">PUT YOUR IDEA TO THE TEST</div><h1>实验与论证工作台</h1><p>用数值实验或理论论证推进研究，保存依据与缺口，由你确认每一次修订。</p></div><div id="experiments-content"></div></section>
       <section id="screen-benchmark" class="screen" hidden><div class="page-heading"><div class="eyebrow">EVIDENCE RELIABILITY × JUDGMENT SOUNDNESS</div><h1>实证评估与验证闭环中心</h1><p>分别检查论文证据、模型判断和实际运行记录。<a href="/showcase">查看两份公开案例 ↗</a></p></div><div id="benchmark-content"></div></section>
+      <section id="screen-heartbeat" class="screen" hidden><div class="page-heading"><div class="eyebrow">RESEARCH HEARTBEAT</div><h1>研究心跳</h1><p>选择感兴趣的方向，平台每天定时检索新论文，对照你的课题生成简报，提醒哪些结论需要重新核对。</p></div><div id="heartbeat-content"></div></section>
+      <section id="screen-replication" class="screen" hidden><div class="page-heading"><div class="eyebrow">PAPER REPLICATION</div><h1>论文复现向导</h1><p>选定一篇论文和一个目标实验，核对原文条件，用本地模板运行对照</p></div><div class="research-tool" id="replication-content"></div></section>
+      <section id="screen-weekly" class="screen" hidden><div class="page-heading"><div class="eyebrow">RESEARCH BRIEFING</div><h1>研究周报与组会准备</h1><p>回看本周的记录，留下失败条件，把要讨论的问题和下周任务整理成一页</p></div><div class="research-tool" id="weekly-content"></div></section>
       <section id="screen-library" class="screen" hidden><div class="page-heading"><div class="eyebrow">EXISTING CASES & EVIDENCE</div><h1>案例与证据</h1><p>查看已有实验、阅读记录和真实案例，再把启发带回自己的问题。</p></div><div id="library-content"></div></section>
       <section id="screen-about" class="screen" hidden><div class="page-heading"><div class="eyebrow">ABOUT VERITHEO · 研证</div><h1>想法向前，证据同行。</h1><p>研证 VERITHEO（Veritas × Theorem）面向数理与 AI 研究起步，连接研究简报、文献、选题、形式化与可复现验证。</p></div><div class="about-grid"><section class="panel about-intro"><span class="section-kicker">WHY WE BUILD</span><h2>把好奇心，变成能开始的研究。</h2><p>先整理问题和约束，再检索、阅读与比较。分清输入与假设、检索题录与内容证据，保留你为什么选择一个方向。首轮计划是一份草案，之后应依据验证结果继续修订。</p><div class="about-flow"><span>简报</span><i>→</i><span>文献</span><i>→</i><span>选择</span><i>→</i><span>草案</span><i>→</i><span>证据</span></div></section><section class="panel about-status" id="capability-content"><span class="section-kicker">CURRENT CAPABILITIES</span><h2>能力状态正在读取</h2><p class="about-disclosure">实际模型连接与可用能力由本地服务确认。</p></section></div></section>
       <footer class="footer"><span>研证 <em class="footer-en">VERITHEO</em> · 让每一次科学判断有迹可循</span><span class="footer-motto">Veritas <i>✦</i> Theorem <i>✦</i> Reproducibility</span></footer>

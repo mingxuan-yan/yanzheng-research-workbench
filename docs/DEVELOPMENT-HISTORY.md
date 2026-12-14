@@ -145,7 +145,7 @@ flowchart TD
 完整应用需要 **Python 3.12+**（固定的 NumPy 2.5.4 要求）；网站无需 GPU 或 Node 构建环境。
 
 ```shell
-git clone https://github.com/mingxuanyan07-lgtm/yanzheng-research-workbench.git
+git clone https://github.com/mingxuan-yan/yanzheng-research-workbench.git
 cd yanzheng-research-workbench
 ```
 

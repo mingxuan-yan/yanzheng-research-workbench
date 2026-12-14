@@ -790,7 +790,7 @@ def create_task_project(task_id: str, *, with_original=False):
 
 
 def _latex_escape(value) -> str:
-    text = str(value or "")
+    text = str(value if value is not None else "")
     replacements = [
         ("\\", r"\textbackslash{}"),
         ("{", r"\{"),
@@ -803,9 +803,21 @@ def _latex_escape(value) -> str:
         ("~", r"\textasciitilde{}"),
         ("^", r"\textasciicircum{}"),
     ]
-    for src, dst in replacements:
-        text = text.replace(src, dst)
-    return text
+    symbols = {
+        "≤": r"\leq", "≥": r"\geq", "≠": r"\neq", "∈": r"\in", "∉": r"\notin", "ℕ": r"\mathbb{N}",
+        "ℝ": r"\mathbb{R}", "ℓ": r"\ell", "σ": r"\sigma", "κ": r"\kappa", "γ": r"\gamma", "λ": r"\lambda",
+        "α": r"\alpha", "β": r"\beta", "η": r"\eta", "ε": r"\epsilon", "μ": r"\mu", "ω": r"\omega",
+        "δ": r"\delta", "θ": r"\theta", "π": r"\pi", "Δ": r"\Delta", "Σ": r"\Sigma", "Ω": r"\Omega",
+        "Ω": r"\Omega", "∀": r"\forall", "∃": r"\exists", "∧": r"\land", "∨": r"\lor", "∞": r"\infty",
+        "→": r"\to", "⇒": r"\Rightarrow", "≈": r"\approx", "∥": r"\|", "‖": r"\|", "ᵀ": r"{}^{T}",
+        "√": r"\surd", "∇": r"\nabla", "∑": r"\sum", "⊤": r"\top", "−": "-", "×": r"\times",
+    }
+    for n, char in enumerate("₀₁₂₃₄₅₆₇₈₉"):
+        symbols[char] = "{}_" + str(n)
+    for n, char in enumerate("⁰¹²³⁴⁵⁶⁷⁸⁹"):
+        symbols[char] = "{}^" + str(n)
+    mapping = dict(replacements) | {key: r"\ensuremath{" + code + "}" for key, code in symbols.items()}
+    return " ".join(text.split()).translate(str.maketrans(mapping))
 
 
 def reproducibility_audit(project):
@@ -1075,7 +1087,7 @@ def reproducibility_audit(project):
         r"\paragraph{Evidence Provenance \& Cryptographic Anchors.}",
         (
             f"This study records {len(sources)} bibliographic source(s) across {len(searches)} retrieval log(s), "
-            f"with {len(anchored_notes)} user-confirmed reading note(s) cryptographically anchored by exact SHA-256 "
+            f"with {len(anchored_notes)} reading note(s) (including {sum(n.get('origin') == 'curated_example' for n in anchored_notes)} curated excerpts) anchored by SHA-256 "
             f"file/page digests and Unicode character offsets"
             + (f" ({_latex_escape('; '.join(doc_hashes))})." if doc_hashes else ".")
         ),
@@ -1178,7 +1190,9 @@ def render_decision_package_latex(project) -> str:
         "% Compilable with XeLaTeX: xelatex yanzheng-decision-package.tex",
         r"\documentclass[11pt,a4paper]{ctexart}",
         r"\usepackage[margin=2.4cm]{geometry}",
-        r"\usepackage{booktabs,enumitem,hyperref}",
+        r"\usepackage{booktabs,enumitem,amssymb,hyperref}",
+        r"\setlength{\emergencystretch}{4em}",
+        r"\raggedright",
         r"\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}",
         r"\title{\textbf{研证 VERITHEO · 研究立项与可核验决策包}\\[4pt]\large " + esc(topic.get("title") or dmap.get("initial_idea")) + "}",
         r"\author{项目标识：\texttt{" + esc(project.get("id", "")) + r"}}",
@@ -1247,15 +1261,21 @@ def render_decision_package_latex(project) -> str:
                 doc = docs_by_id.get(anchor.get("document_id")) or {}
                 anchor_info = (
                     f" [正文文件：{esc(doc.get('filename', ''))}, SHA-256: \\texttt{{{esc(str(doc.get('file_sha256', ''))[:16])}...}}, "
-                    f"页码 P{esc(anchor.get('page_number', ''))}, 字符区间 {esc(anchor.get('start_char', ''))}--{esc(anchor.get('end_char', ''))}]"
+                    f"页码 P{esc(anchor.get('page', ''))}, 字符区间 {esc(anchor.get('start', ''))}--{esc(anchor.get('end', ''))}]"
                 )
             lines.append(
-                f"  \\item \\textbf{{来源 {esc(note.get('source_id', ''))}}}（等级：\\texttt{{{esc(note.get('level', ''))}}}；"
+                f"  \\item \\textbf{{{'案例摘录' if note.get('origin') == 'curated_example' else '阅读笔记'} {esc(note.get('source_id', ''))}}}（等级：\\texttt{{{esc(note.get('level', ''))}}}；"
                 f"位置：{esc(note.get('locator', ''))}）{anchor_info}：{esc(str(note.get('content', ''))[:260])}"
             )
         lines.append(r"\end{itemize}")
     else:
         lines.append("当前尚未登记确认阅读摘录。")
 
+    from briefing_service import decision_details
+    details = decision_details(project)
+    if details:
+        lines.extend(["", r"\section{实验、复现与核验记录}", r"\begin{itemize}[leftmargin=1.8em]"])
+        lines.extend(r"  \item " + esc(" ".join(fact.split())) for fact in details)
+        lines.append(r"\end{itemize}")
     lines.extend(["", repro["latex_statement"].rstrip(), r"\end{document}", ""])
     return "\n".join(lines)

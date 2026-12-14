@@ -244,7 +244,8 @@ class CloudAppTests(unittest.TestCase):
              patch.object(self.application.core.experiments, "run", side_effect=AssertionError()), \
              patch.object(self.application.core.literature_service, "search", side_effect=AssertionError()):
             self.assertFalse(self.client.get("/api/lean/status").json()["environment"]["available"])
-            for suffix in ("/lean/runs", "/experiments", "/literature-search"):
+            for suffix in ("/lean/runs", "/lean/sketch", "/experiments", "/micro-experiments",
+                           "/replications/checklist-id/run", "/literature-search"):
                 response = self.post(f'/api/projects/{project["id"]}' + suffix)
                 self.assertEqual(response.status_code, 503)
         saved = self.get(f'/api/projects/{project["id"]}').json()

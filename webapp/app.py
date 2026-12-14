@@ -27,6 +27,9 @@ import review_bridge
 import catalog
 import entailment_service
 import falsification_service
+import heartbeat_service
+import briefing_service
+import replication_service
 import lean_sketch_service
 import literature_service
 import micro_experiments
@@ -280,13 +283,28 @@ class RedTeamRequest(BaseModel):
     use_model: bool = Field(default=False, strict=True)
 
 
+class HeartbeatInterest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str = Field(min_length=1, max_length=40)
+    keywords: str = Field(min_length=1, max_length=120)
+
+
+class HeartbeatSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = Field(default=False, strict=True)
+    run_at: str = Field(default="08:30", min_length=5, max_length=5)
+    providers: list[Literal["arxiv", "crossref"]] = Field(default_factory=lambda: ["arxiv", "crossref"], min_length=1, max_length=2)
+    interests: list[HeartbeatInterest] = Field(default_factory=list, max_length=heartbeat_service.MAX_INTERESTS)
+
+
 def project_summary(project):
     record = project["direction_map"]
     selected = next((topic["title"] for topic in record["topics"] if topic["id"] == record["selected_topic_id"]), None)
     return {key: project[key] for key in ("id", "title", "stage", "created_at", "updated_at")} | {"initial_idea": record["initial_idea"], "topic_count": len(record["topics"]), "selected_topic_title": selected, "literature_search_count": len(project.get("literature_searches", []))}
 
 
-def create_app(db_path=None, model_client=None, lean_client=None, evidence_client=None, *, online_reviews=True):
+def create_app(db_path=None, model_client=None, lean_client=None, evidence_client=None, *, online_reviews=True,
+               heartbeat_scheduler=None, heartbeat_searcher=None, heartbeat_crossref_searcher=None):
     application = FastAPI(title="研证本地工作台", version="0.5.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
     # Capture once: an old running process must not report a new on-disk build.
     application.state.build = engine.runtime_build_identity()
@@ -303,6 +321,12 @@ def create_app(db_path=None, model_client=None, lean_client=None, evidence_clien
     application.state.model_service = model
     lean_runs = lean_api.LeanRuns(store, runner=lean_client)
     application.state.lean_runs = lean_runs
+    heartbeat_store = heartbeat_service.HeartbeatStore(store.path)
+    application.state.heartbeat_store = heartbeat_store
+    if heartbeat_scheduler is None:
+        heartbeat_scheduler = os.environ.get("YANZHENG_HEARTBEAT_SCHEDULER", "1") == "1" and not competition_demo
+    application.state.heartbeat_scheduler = (
+        heartbeat_service.Scheduler(store, heartbeat_store).start() if heartbeat_scheduler else None)
     operation_locks = {}
     lock_guard = threading.Lock()
 
@@ -417,7 +441,9 @@ def create_app(db_path=None, model_client=None, lean_client=None, evidence_clien
                 "competition_demo": competition_demo,
                 "capabilities": {"direction_generation": f"{provider_id}_available" if configured else "demo", "literature_search": "available",
                                  "model": model_status["state"], "experiments": "randomized_svd",
-                                 "skill_workflow": True, "reading_notes": True,
+                                 "skill_workflow": True, "research_heartbeat": True, "reading_notes": True,
+                                 "paper_replication": True, "weekly_reports": True,
+                                 "experiment_templates": list(replication_service.CONDITIONS),
                                  "literature_reference_import": True, "research_action_plan": True,
                                  "paper_documents": True, "document_quote_anchors": True,
                                  "local_backup": True,
@@ -640,8 +666,11 @@ def create_app(db_path=None, model_client=None, lean_client=None, evidence_clien
         if record.get("status") in ("passed", "refuted", "timeout", "error"):
             def append_sketch(current):
                 current.setdefault("lean_sketch_runs", []).append(copy.deepcopy(record))
+                engine.add_event(current, "lean_sketch_verified", f'Lean 4 · {record["statement"]} · {record["status"]}')
             updated = store.update(project_id, append_sketch)
-            return {"sketch": record, "runs": list(updated.get("lean_sketch_runs") or [])}
+            return {"sketch": record, "runs": list(updated.get("lean_sketch_runs") or []),
+                    "updated_at": updated["updated_at"], "event": updated["history"][-1],
+                    "validation_report": verification_pipeline.report(updated)}
         return {"sketch": record, "runs": list(store.get(project_id).get("lean_sketch_runs") or [])}
 
     @application.get("/api/projects/{project_id}/lean/runs")
@@ -1269,6 +1298,68 @@ def create_app(db_path=None, model_client=None, lean_client=None, evidence_clien
         finally:
             gate.release()
 
+    @application.get("/api/projects/{project_id}/replications")
+    def replication_workspace(project_id: str):
+        return replication_service.workspace(store.get(project_id))
+
+    @application.post("/api/projects/{project_id}/replications/extract")
+    def extract_replication(project_id: str, body: dict):
+        return replication_service.extract(store.get(project_id), body)
+
+    @application.post("/api/projects/{project_id}/replications")
+    def save_replication(project_id: str, body: dict):
+        gate = operation_lock(project_id, "experiment")
+        if not gate.acquire(blocking=False):
+            raise HTTPException(409, "实验正在运行，请完成后再修改清单")
+        try:
+            saved = []
+            project = public_update(project_id, lambda current: saved.append(replication_service.save(current, body)["id"]))
+            return {"project": project, "task_id": saved[0]}
+        finally:
+            gate.release()
+
+    @application.post("/api/projects/{project_id}/replications/{task_id}/run")
+    def execute_replication(project_id: str, task_id: str, body: dict):
+        gate = operation_lock(project_id, "experiment")
+        if not gate.acquire(blocking=False):
+            raise HTTPException(409, "此项目的实验正在运行，请等待完成")
+        try:
+            run, stamp = replication_service.execute(store.get(project_id), task_id, body)
+            return public_update(project_id, lambda current: replication_service.attach(
+                current, task_id, body["revision"], run, stamp))
+        finally:
+            gate.release()
+
+    @application.post("/api/projects/{project_id}/replications/{task_id}/comparisons")
+    def compare_replication(project_id: str, task_id: str, body: dict):
+        return public_update(project_id, lambda current: replication_service.record_comparison(current, task_id, body))
+
+    @application.post("/api/projects/{project_id}/experiments/{run_id}/observations")
+    def record_experiment_failure(project_id: str, run_id: str, body: dict):
+        return public_update(project_id, lambda current: briefing_service.observe(current, run_id, body))
+
+    @application.get("/api/projects/{project_id}/experiments/{run_id}/revision")
+    def preview_experiment_revision(project_id: str, run_id: str):
+        return briefing_service.revision_preview(store.get(project_id), run_id)
+
+    @application.post("/api/projects/{project_id}/experiments/{run_id}/revision")
+    def confirm_experiment_revision(project_id: str, run_id: str, body: dict):
+        return public_update(project_id, lambda current: briefing_service.accept_revision(current, run_id, body))
+
+    @application.get("/api/projects/{project_id}/weekly-reports/preview")
+    def weekly_preview(project_id: str, day: str | None = None):
+        return briefing_service.draft(store.get(project_id), day)
+
+    @application.post("/api/projects/{project_id}/weekly-reports")
+    def confirm_weekly_report(project_id: str, body: dict):
+        return public_update(project_id, lambda current: briefing_service.confirm(current, body))
+
+    @application.get("/api/projects/{project_id}/weekly-reports/{report_id}/export")
+    def weekly_export(project_id: str, report_id: str):
+        row = replication_service.find(store.get(project_id).get("weekly_reports", []), report_id, "周报")
+        return Response(briefing_service.markdown(row), media_type="text/markdown",
+                        headers={"Content-Disposition": f'attachment; filename="veritheo-week-{row["start"]}.md"'})
+
     @application.get("/api/projects/{project_id}/falsification")
     def get_project_falsification(project_id: str):
         return falsification_service.run_falsification_probes(store.get(project_id))
@@ -1354,6 +1445,45 @@ def create_app(db_path=None, model_client=None, lean_client=None, evidence_clien
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
         return Response(md_content, media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="yanzheng-decision-package-{project["id"]}.md"'})
+
+    def heartbeat_view():
+        settings = heartbeat_store.settings()
+        briefings = heartbeat_store.briefings(14)
+        return {"settings": settings,
+                "scheduler": {"active": application.state.heartbeat_scheduler is not None,
+                              "next_run": heartbeat_service.next_run(settings),
+                              "running": heartbeat_service.run_lock(heartbeat_store.path).locked()},
+                "latest": briefings[0] if briefings else None,
+                "history": [{"id": b["id"], "created_at": b["created_at"], "trigger": b["trigger"], "summary": b["summary"]}
+                            for b in briefings]}
+
+    @application.get("/api/heartbeat")
+    def heartbeat_state():
+        return heartbeat_view()
+
+    @application.put("/api/heartbeat/settings")
+    def heartbeat_settings(payload: HeartbeatSettings):
+        current = heartbeat_store.settings()
+        cleaned = heartbeat_service.validate_settings(payload.model_dump(), current)
+        heartbeat_store.save_settings(current | cleaned)
+        return heartbeat_view()
+
+    @application.post("/api/heartbeat/run")
+    def heartbeat_run():
+        try:
+            briefing = heartbeat_service.run_heartbeat(store, heartbeat_store, trigger="manual",
+                                                       searcher=heartbeat_searcher,
+                                                       crossref_searcher=heartbeat_crossref_searcher)
+        except RuntimeError as error:
+            return JSONResponse({"detail": str(error)}, status_code=409)
+        return heartbeat_view() | {"briefing": briefing}
+
+    @application.get("/api/heartbeat/briefings/{briefing_id}")
+    def heartbeat_briefing(briefing_id: str):
+        try:
+            return heartbeat_store.briefing(briefing_id)
+        except KeyError:
+            return JSONResponse({"detail": "这份心跳简报不存在或已被清理。"}, status_code=404)
 
     @application.get("/")
     def home():

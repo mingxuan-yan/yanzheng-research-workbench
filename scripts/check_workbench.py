@@ -31,6 +31,9 @@ def environment_checks(root=ROOT):
     required = ("webapp/static/showcase.html", "webapp/static/showcase.js", "webapp/static/showcase.css",
                 "webapp/static/proposal-review.html", "webapp/static/proposal-review.js",
                 "webapp/static/index.html", "webapp/static/app.js", "webapp/static/styles.css",
+                "webapp/static/heartbeat.js", "webapp/heartbeat_service.py",
+                "webapp/static/research-tools.js", "webapp/static/research-tools.css",
+                "webapp/replication_service.py", "webapp/briefing_service.py",
                 "webapp/evidence_registry_manifest.json", "skills/research-direction-guide/SKILL.md",
                 "skills/research-direction-guide/scripts/validate_direction_map.py",
                 "skills/literature-search/scripts/search_literature.py",
@@ -55,7 +58,7 @@ def running_service(port, local_build):
         if len(raw) > 256 * 1024:
             raise ValueError("status too large")
         payload = json.loads(raw)
-        if not isinstance(payload, dict) or payload.get("storage") != "sqlite" or payload.get("mode") not in ("demo", "qwen"):
+        if not isinstance(payload, dict) or payload.get("storage") != "sqlite" or payload.get("mode") not in ("demo", "qwen", "deepseek"):
             return {"state": "unrecognized", "detail": "该端口未返回可识别的研证服务，请检查原启动窗口。"}
         if payload.get("build", {}).get("id") != local_build["id"]:
             return {"state": "restart_required", "detail": "正在运行旧版源码。请在原启动窗口按 Ctrl+C，再重新启动研证。"}

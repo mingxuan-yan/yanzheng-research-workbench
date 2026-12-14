@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1019">
+<title>研证 VERITHEO · 路演</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="live.css">
+<script src="history.js" defer></script>
+<script src="road-data.js" defer></script>
+<script src="road.js" defer></script>
+<script src="live.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="identity"><svg viewBox="0 0 56 56" width="42" height="42" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="28" cy="28" r="25" opacity=".65"/><ellipse cx="28" cy="28" rx="23" ry="8" transform="rotate(-33 28 28)"/><ellipse cx="28" cy="28" rx="23" ry="8" transform="rotate(33 28 28)"/><path d="M28 11 Q29 27 44 28 Q29 29 28 45 Q27 29 12 28 Q27 27 28 11" fill="currentColor"/></svg><b>研证</b><span>VERITHEO</span></div>
+  <div id="mode" role="status">正在准备案例</div>
+  <div class="tools"><button id="tour" title="打开路演全览 · 0">路演全览</button><a href="/" target="_blank" rel="noopener" id="bench" hidden>完整工作台</a><button id="help">操作提示</button><button id="reset">重新演示</button><button id="screen" title="切换全屏 · F">全屏</button></div>
+</header>
+<nav id="nav" aria-label="演示环节"></nav>
+<main id="main" aria-live="polite"></main>
+<footer><div id="caption"></div><div id="actions"></div></footer>
+</div>
+<div id="notice" role="status" hidden></div>
+<dialog id="dialog"><form method="dialog"><button class="close" aria-label="关闭">关闭 ×</button></form><article id="details"></article></dialog>
+<noscript>请用支持 JavaScript 的现代浏览器打开研证</noscript>
+</body></html>

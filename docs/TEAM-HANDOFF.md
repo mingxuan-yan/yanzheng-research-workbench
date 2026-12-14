@@ -2,13 +2,15 @@
 
 本文件面向下一批队友（Demo/实操视频录制者）。目标是让你可以**克隆、启动、了解真实能力并录制演示**；它不代表产品最终验收通过，未解决问题在文中如实保留。
 
-仓库：<https://github.com/mingxuanyan07-lgtm/yanzheng-research-workbench> · 分支：`main`
+本页保留早期录制流程。当前演示入口和操作说明见[项目首页](../README.md)与[决赛材料](../finals/README.md)。
+
+仓库 [mingxuan-yan/yanzheng-research-workbench](https://github.com/mingxuan-yan/yanzheng-research-workbench) · 分支 `main`
 固定提交：以 `main` 最新提交为准，可用 `git log -1 --format=%H` 查看；本轮实际推送 SHA 与直接链接由执行同步的窗口在会话回答中给出，不在仓库内写自引用哈希。
 
 ## 1. 获取与最低环境
 
 ```shell
-git clone https://github.com/mingxuanyan07-lgtm/yanzheng-research-workbench.git
+git clone https://github.com/mingxuan-yan/yanzheng-research-workbench.git
 cd yanzheng-research-workbench
 ```
 
